@@ -2,6 +2,7 @@
 // deliveries with the official Standard Webhooks library, and delivers again when the answer is not a 2xx.
 // The prompt decides what happens to a run.
 import { Webhook } from 'npm:standardwebhooks@^1'
+import { SETTINGS } from './local.ts'
 
 type Run = { model: string; input: Record<string, unknown>; key: string; webhook: string; answers: number[] }
 
@@ -10,17 +11,11 @@ export const PICTURE = Uint8Array.from(
   (letter) => letter.charCodeAt(0),
 )
 
-export function startImagera({ port, address, apiKey, secret }: {
-  port: number
-  /** How the Edge Functions reach this server from inside their container. */
-  address: string
-  apiKey: string
-  secret: string
-}) {
+export function startImagera() {
   const runs = new Map<string, Run>()
   const calls: string[] = []
   const downloads = new Map<string, number>()
-  const signer = new Webhook(secret)
+  const signer = new Webhook(SETTINGS.IMAGERA_WEBHOOK_SECRET)
 
   const problem = (status: number, code: string, detail: string, retryable = false) =>
     Response.json({ type: 'about:blank', title: code, status, code, detail, retryable }, {
@@ -32,7 +27,7 @@ export function startImagera({ port, address, apiKey, secret }: {
     const failed = run.input.prompt === 'fail'
     const video = run.model === 'happywan'
     const file = {
-      url: `${address}/files/${encodeURIComponent(String(run.input.prompt))}/${id}`,
+      url: `${SETTINGS.IMAGERA_API_URL}/files/${encodeURIComponent(String(run.input.prompt))}/${id}`,
       file_name: video ? `${id}.mp4` : `${id}.png`,
       content_type: video ? 'video/mp4' : 'image/png',
     }
@@ -84,7 +79,7 @@ export function startImagera({ port, address, apiKey, secret }: {
     return answer
   }
 
-  const server = Deno.serve({ port, hostname: '0.0.0.0', onListen: () => {} }, async (req) => {
+  const server = Deno.serve({ port: 8787, hostname: '0.0.0.0', onListen: () => {} }, async (req) => {
     const url = new URL(req.url)
     const [, first, prompt] = url.pathname.split('/')
 
@@ -99,7 +94,7 @@ export function startImagera({ port, address, apiKey, secret }: {
     const model = url.pathname.replace('/v1/queue/', '')
     const key = req.headers.get('Idempotency-Key') ?? ''
     calls.push(key)
-    if (req.headers.get('Authorization') !== `Key ${apiKey}`) {
+    if (req.headers.get('Authorization') !== `Key ${SETTINGS.IMAGERA_API_KEY}`) {
       return problem(401, 'unauthorized', 'A valid key is required.')
     }
     const input = await req.json()

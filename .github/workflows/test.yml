@@ -25,6 +25,8 @@ jobs:
           supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor,mailpit
 
       - run: deno task test
+        env:
+          ASTRAL_BIN_PATH: /usr/bin/google-chrome
 
       - name: What the functions said
         if: always()

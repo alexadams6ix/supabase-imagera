@@ -3,20 +3,9 @@
 import { assert, assertEquals } from 'jsr:@std/assert@^1'
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2'
 import { PICTURE, startImagera } from './imagera.ts'
+import { API_URL, PUBLISHABLE_KEY, SECRET_KEY } from './local.ts'
 
-const { stdout } = await new Deno.Command('supabase', { args: ['status', '-o', 'json'], stderr: 'null' }).output()
-const { API_URL, PUBLISHABLE_KEY, SECRET_KEY } = JSON.parse(new TextDecoder().decode(stdout))
-const settings = Object.fromEntries(
-  (await Deno.readTextFile(new URL('.env', import.meta.url))).matchAll(/^(\w+)=(.+)$/gm).map((
-    [, name, value],
-  ) => [name, value]),
-)
-const imagera = startImagera({
-  port: 8787,
-  address: settings.IMAGERA_API_URL,
-  apiKey: settings.IMAGERA_API_KEY,
-  secret: settings.IMAGERA_WEBHOOK_SECRET,
-})
+const imagera = startImagera()
 const admin = createClient(API_URL, SECRET_KEY, { auth: { persistSession: false } })
 
 /** Somebody new, signed in. */
