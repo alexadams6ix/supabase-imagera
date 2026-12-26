@@ -89,6 +89,12 @@ Each entry of `files` has a `path` in the bucket and a `type` such as `image/png
 
 [`example/index.html`](example/index.html) is a whole page that does this: a prompt box and a wall of pictures that fills up by itself. Put in your project's address and publishable key, allow [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous), and open it.
 
+![The example page: a prompt box, a list of models and eight finished pictures with their prompts](example/page.jpg)
+
+<sub>The pictures were made by Seedream 5.5 from the prompts below them.</sub>
+
+Before you put such a page online, give it a real sign-in. An anonymous visitor who clears the browser is a new person with 20 new runs.
+
 ## Choose the models and the limit
 
 Your users spend your balance, so both stand at the top of `imagera-generate/index.ts`:
