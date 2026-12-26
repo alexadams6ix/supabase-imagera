@@ -87,6 +87,12 @@ supabase
 
 Each entry of `files` has a `path` in the bucket and a `type` such as `image/png` or `video/mp4`.
 
+Realtime tells your app only what happens while it is connected. A run can end before that, or while a phone is asleep, so read the table again each time the connection stands:
+
+```ts
+.on('system', {}, ({ status }) => status === 'ok' && showAll())
+```
+
 [`example/index.html`](example/index.html) is a whole page that does this: a prompt box and a wall of pictures that fills up by itself. Put in your project's address and publishable key, allow [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous), and open it.
 
 ![The example page: a prompt box, a list of models and eight finished pictures with their prompts](example/page.jpg)

@@ -116,18 +116,20 @@
         if (error) alert((await error.context.json()).error)
       }
 
-      /** Draws one run: waiting, finished or failed. */
+      /** Draws one run. It is on its way until there is a file or a reason. */
       async function show({ id, input, status, files, error }) {
         let figure = document.getElementById(id)
         if (!figure) {
           figure = Object.assign(document.createElement('figure'), { id })
-          figure.innerHTML = '<div class="file"></div><figcaption></figcaption>'
+          figure.innerHTML = '<div class="file">On its way…</div><figcaption></figcaption>'
           figure.querySelector('figcaption').textContent = input.prompt
           main.prepend(figure)
         }
         const frame = figure.querySelector('.file')
-        if (status !== 'completed') return frame.replaceChildren(status === 'failed' ? error : 'On its way…')
+        if (status === 'running' || frame.dataset.done) return
+        if (status === 'failed') return frame.replaceChildren(error)
 
+        frame.dataset.done = true
         const { data } = await supabase.storage.from('generations').createSignedUrl(files[0].path, 3600)
         const video = files[0].type.startsWith('video/')
         frame.replaceChildren(Object.assign(document.createElement(video ? 'video' : 'img'), {
@@ -136,12 +138,22 @@
         }))
       }
 
-      supabase.channel('generations')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'generations' }, ({ new: run }) => show(run))
-        .subscribe()
+      async function showAll() {
+        const { data: runs } = await supabase.from('generations').select().order('created_at')
+        runs.forEach(show)
+      }
 
-      const { data: runs } = await supabase.from('generations').select().order('created_at')
-      runs.forEach(show)
+      // The page hears only what happens while it is connected, and a run can end before that or while a phone is asleep.
+      // So it reads the table again each time the connection stands.
+      supabase.channel('generations')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'generations' },
+          ({ new: run }) => run.id && show(run),
+        )
+        .on('system', {}, ({ status }) => status === 'ok' && showAll())
+        .subscribe()
+      showAll()
     </script>
   </body>
 </html>
