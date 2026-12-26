@@ -1,7 +1,21 @@
 {
   "nodeModulesDir": "none",
-  "fmt": { "singleQuote": true, "semiColons": false, "lineWidth": 120, "proseWrap": "preserve" },
-  "lint": { "rules": { "exclude": ["no-import-prefix"] } },
+  "fmt": {
+    "singleQuote": true,
+    "semiColons": false,
+    "lineWidth": 120,
+    "proseWrap": "preserve",
+    "exclude": [
+      "example"
+    ]
+  },
+  "lint": {
+    "rules": {
+      "exclude": [
+        "no-import-prefix"
+      ]
+    }
+  },
   "tasks": {
     "check": "deno fmt --check && deno lint && deno check supabase/functions/*/index.ts tests/*.ts",
     "test": "deno test --allow-all tests"
