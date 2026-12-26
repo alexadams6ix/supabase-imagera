@@ -176,6 +176,8 @@ Deno.test({ name: 'the starter', sanitizeOps: false, sanitizeResources: false },
     const answers = await Promise.all(Array.from({ length: 25 }, () => generate(eager, 'z-image', 'A cup')))
     const count = (status: number) => answers.filter((answer) => answer.status === status).length
     assertEquals([count(202), count(429)], [20, 5])
+    const made = await Promise.all(answers.filter(({ status }) => status === 202).map(({ id }) => ended(eager, id)))
+    assert(made.every(({ status }) => status === 'completed'))
   })
 
   await Promise.all([app, stranger].map((client) => client.removeAllChannels()))

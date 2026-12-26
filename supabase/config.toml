@@ -1,5 +1,9 @@
 project_id = "supabase-imagera"
 
+# For example/index.html: everybody gets an account of their own without typing anything.
+[auth]
+enable_anonymous_sign_ins = true
+
 [functions.imagera-generate]
 verify_jwt = true
 

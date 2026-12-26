@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Make a picture</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font: 14px/1.5 system-ui, sans-serif;
+        background: #0b0a0f;
+        color: #f3f1f7;
+      }
+      body {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 48px 16px;
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 650;
+        margin: 0 0 24px;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 40px;
+      }
+      input, select, button {
+        font: inherit;
+        font-size: 16px;
+        height: 48px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid #ffffff1f;
+        background: #17151d;
+        color: inherit;
+      }
+      input {
+        flex: 1 1 280px;
+        min-width: 0;
+      }
+      button {
+        border: 0;
+        background: #7ee787;
+        color: #0b0a0f;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      main {
+        display: grid;
+        gap: 24px 16px;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      }
+      figure {
+        margin: 0;
+      }
+      .file {
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 16px;
+        background: #17151d;
+        color: #a9a4b5;
+      }
+      .file > * {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      figcaption {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #a9a4b5;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Make a picture</h1>
+    <form>
+      <input name="prompt" aria-label="Prompt" placeholder="A ceramic cup on a linen table, morning light" required />
+      <select name="model" aria-label="Model">
+        <option value="z-image">Z-Image</option>
+        <option value="seedream-5-5">Seedream 5.5</option>
+        <option value="happywan">HappyWan (video)</option>
+      </select>
+      <button>Make it</button>
+    </form>
+    <main></main>
+
+    <script type="module">
+      import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+      // Your project's address and publishable key: https://supabase.com/dashboard/project/_/settings/api-keys
+      const supabase = createClient('https://<project-ref>.supabase.co', 'sb_publishable_...')
+
+      // Everybody gets an account of their own without typing anything. Switch on "Allow anonymous sign-ins" for this, or
+      // put your own sign-in here.
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) await supabase.auth.signInAnonymously()
+
+      const form = document.querySelector('form')
+      const main = document.querySelector('main')
+
+      form.onsubmit = async (event) => {
+        event.preventDefault()
+        const { model, prompt } = Object.fromEntries(new FormData(form))
+        const { error } = await supabase.functions.invoke('imagera-generate', { body: { model, input: { prompt } } })
+        if (error) alert((await error.context.json()).error)
+      }
+
+      /** Draws one run: waiting, finished or failed. */
+      async function show({ id, input, status, files, error }) {
+        let figure = document.getElementById(id)
+        if (!figure) {
+          figure = Object.assign(document.createElement('figure'), { id })
+          figure.innerHTML = '<div class="file"></div><figcaption></figcaption>'
+          figure.querySelector('figcaption').textContent = input.prompt
+          main.prepend(figure)
+        }
+        const frame = figure.querySelector('.file')
+        if (status !== 'completed') return frame.replaceChildren(status === 'failed' ? error : 'On its way…')
+
+        const { data } = await supabase.storage.from('generations').createSignedUrl(files[0].path, 3600)
+        const video = files[0].type.startsWith('video/')
+        frame.replaceChildren(Object.assign(document.createElement(video ? 'video' : 'img'), {
+          src: data.signedUrl,
+          ...(video ? { controls: true, loop: true } : { alt: input.prompt }),
+        }))
+      }
+
+      supabase.channel('generations')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'generations' }, ({ new: run }) => show(run))
+        .subscribe()
+
+      const { data: runs } = await supabase.from('generations').select().order('created_at')
+      runs.forEach(show)
+    </script>
+  </body>
+</html>
