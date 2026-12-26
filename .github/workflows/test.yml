@@ -1,0 +1,31 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+      - uses: supabase/setup-cli@v3
+
+      - run: deno task check
+
+      - name: Start Supabase
+        run: |
+          cp tests/.env supabase/functions/.env
+          supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor,mailpit
+
+      - run: deno task test
+
+      - name: What the functions said
+        if: always()
+        run: docker logs "$(docker ps -qf name=supabase_edge_runtime)" 2>&1 | tail -100

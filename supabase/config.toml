@@ -1,0 +1,12 @@
+project_id = "supabase-imagera"
+
+[functions.imagera-generate]
+verify_jwt = true
+
+# Imagera signs its deliveries instead of signing in. The function checks the signature.
+[functions.imagera-webhook]
+verify_jwt = false
+
+# Lets a function finish its work after it has answered, as it does on the Supabase platform.
+[edge_runtime]
+policy = "per_worker"
