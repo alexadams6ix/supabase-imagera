@@ -28,6 +28,8 @@ sequenceDiagram
 
 ## Add it to your project
 
+The same steps are in our [Supabase guide](https://platform.imagera.ai/docs/integrations#supabase).
+
 You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) and a linked project.
 
 1. Copy the functions and the migration:
